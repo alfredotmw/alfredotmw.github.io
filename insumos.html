@@ -306,6 +306,13 @@ var EXPORT_CSV='https://docs.google.com/spreadsheets/d/'+SHEET_FILE_ID+'/export?
 var APPS_SCRIPT_URL=''; // vacío por ahora
 var PROXIES=[APPS_SCRIPT_URL, PUBLISH_CSV, 'https://corsproxy.io/?url='+encodeURIComponent(EXPORT_CSV), EXPORT_CSV].filter(Boolean);
 
+// Insumos del desplegable del formulario que deben figurar aunque no tengan movimientos (stock 0).
+// Al agregar un insumo nuevo al formulario, sumarlo acá con el nombre EXACTO.
+var CATALOGO=[
+  'ALCOHOL 1/2L','metoclopramida','sevorane x 250 ml','Contraste EV 100ml',
+  'butterfly 19Gx 3/4','cateter intravenoso 20Gx1 1/4','DESCARTADORES DE AGUJAS','FUROSEMIDA'
+];
+
 var NM=["","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 var CCM_BLUE='#2b6cb0';
 var CCM_LIGHT='#90cdf4';
@@ -424,6 +431,7 @@ function expandRows(rows){
 function rebuildStock(){
   stock={};
   porInsumo={};
+  CATALOGO.forEach(function(i){ stock[i]=0; porInsumo[i]=[]; });
   movimientos.forEach(function(m){
     if(!porInsumo[m.insumo]) porInsumo[m.insumo]=[];
     porInsumo[m.insumo].push(m);
@@ -740,7 +748,8 @@ function pedidoRowHtml(i, opts){
   var niv=st==null?'manual':nivelStock(st);
   var manual=!!opts.manual || niv==='ok' || st==null;
   var prev=pedidoState[i];
-  var checked=prev?!!prev.checked:true;
+  // Sin movimientos: se lista, pero no entra al pedido salvo que se tilde
+  var checked=prev?!!prev.checked:(st==null||cantMovimientos(i)>0);
   var qty=prev&&prev.qty!=null?prev.qty:(st==null?suggestedQty(0):suggestedQty(st));
   pedidoState[i]={checked:checked,qty:qty,manual:manual||!!(prev&&prev.manual)};
   var meta=st==null
